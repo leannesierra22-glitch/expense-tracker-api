@@ -1,6 +1,8 @@
+from datetime import datetime, timedelta, timezone
 import re
-from flask import Blueprint, jsonify, request
-from werkzeug.security import generate_password_hash
+import jwt
+from flask import Blueprint, current_app, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
 from .extensions import db
 from .models import User
 
@@ -15,6 +17,20 @@ def error_response(status: int, code: str, message: str, fields: dict | None = N
         "message": message,
         "fields": fields or {},
     }), status
+
+
+def create_access_token(user_id: int) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": str(user_id),
+        "iat": now,
+        "exp": now + timedelta(hours=1),
+    }
+    return jwt.encode(
+        payload,
+        current_app.config["JWT_SECRET_KEY"],
+        algorithm="HS256",
+    )
 
 
 @auth_bp.post("/register")
@@ -62,3 +78,37 @@ def register():
     db.session.commit()
 
     return jsonify(user.to_dict()), 201
+
+
+@auth_bp.post("/login")
+def login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "validation_error", "Invalid input", {"body": "Request body must be JSON"})
+
+    fields = {}
+    raw_email = data.get("email")
+    raw_password = data.get("password")
+    email = ""
+
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        fields["email"] = "Email is required"
+    else:
+        email = raw_email.strip().lower()
+
+    if not isinstance(raw_password, str) or not raw_password:
+        fields["password"] = "Password is required"
+
+    if fields:
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    user = User.query.filter_by(email=email).first()
+    if not user or not check_password_hash(user.password_hash, raw_password):
+        return error_response(401, "unauthorized", "Invalid email or password")
+
+    access_token = create_access_token(user.id)
+    return jsonify({
+        "access_token": access_token,
+        "token_type": "Bearer",
+        "user": user.to_dict(),
+    }), 200
