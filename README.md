@@ -58,3 +58,14 @@ Once SQLAlchemy models are defined (with `FLASK_APP="expense_tracker_api:create_
    ```bash
    flask db upgrade
    ```
+
+## Authentication & Profile Endpoints
+
+Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET` and configured with `JWT_ACCESS_TOKEN_LIFETIME_SECONDS`.
+
+| Method | Endpoint | Auth Required | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | No | Validates `email` and `password`, hashes password with `scrypt`, and creates a `User` (`201 Created`). |
+| `POST` | `/auth/login` | No | Verifies credentials via `check_password_hash` and returns a signed `Bearer` JWT (`sub`, `role`, `iat`, `exp`). |
+| `GET` | `/auth/me` | Bearer JWT | Loads the caller via `g.user_id` and returns public profile fields (`id`, `email`, `role`, `created_at`). |
+| `PATCH` | `/auth/me` | Bearer JWT | Updates the caller's `email` only (allow-list enforced; blocks `id`, `role`, `password_hash`, and `created_at`). |
