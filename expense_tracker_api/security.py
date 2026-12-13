@@ -29,8 +29,10 @@ def token_required(fn):
                 return _unauthorized("Token missing subject claim")
             g.user_id = int(sub)
             g.role = payload.get("role", "user")
-        except (jwt.ExpiredSignatureError, jwt.InvalidTokenError, ValueError, TypeError):
-            return _unauthorized("Invalid or expired token")
+        except jwt.ExpiredSignatureError:
+            return _unauthorized("Token has expired")
+        except (jwt.InvalidTokenError, ValueError, TypeError):
+            return _unauthorized("Invalid token")
 
         return fn(*args, **kwargs)
 
