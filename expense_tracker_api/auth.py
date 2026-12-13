@@ -119,3 +119,42 @@ def me():
     if not user:
         return error_response(401, "unauthorized", "User not found")
     return jsonify(user.to_dict()), 200
+
+@auth_bp.patch("/me")
+@token_required
+def update_me():
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return error_response(401, "unauthorized", "User not found")
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "validation_error", "Invalid input", {"body": "Request body must be JSON"})
+
+    allowed_fields = {"email"}
+    disallowed = set(data.keys()) - allowed_fields
+    if disallowed:
+        fields = {key: "Field cannot be modified" for key in sorted(disallowed)}
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    raw_email = data.get("email")
+    if not isinstance(raw_email, str) or not raw_email.strip():
+        return error_response(400, "validation_error", "Invalid input", {"email": "Email is required"})
+
+    email = raw_email.strip().lower()
+    if len(email) > 255 or not EMAIL_REGEX.match(email):
+        return error_response(400, "validation_error", "Invalid input", {"email": "Must be a valid email address"})
+
+    if email != user.email:
+        existing_user = User.query.filter_by(email=email).first()
+        if existing_user:
+            return error_response(
+                409,
+                "conflict",
+                "Email is already in use",
+                {"email": "Email is already in use"},
+            )
+        user.email = email
+        db.session.commit()
+
+    return jsonify(user.to_dict()), 200
