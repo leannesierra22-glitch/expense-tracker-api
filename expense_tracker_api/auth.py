@@ -158,3 +158,47 @@ def update_me():
         db.session.commit()
 
     return jsonify(user.to_dict()), 200
+
+@auth_bp.post("/change-password")
+@token_required
+def change_password():
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return error_response(401, "unauthorized", "User not found")
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "validation_error", "Invalid input", {"body": "Request body must be JSON"})
+
+    allowed_fields = {"current_password", "new_password"}
+    disallowed = set(data.keys()) - allowed_fields
+    if disallowed:
+        fields = {key: "Field is not allowed" for key in sorted(disallowed)}
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    fields = {}
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+
+    if not isinstance(current_password, str) or not current_password:
+        fields["current_password"] = "Current password is required"
+
+    if not isinstance(new_password, str) or not new_password:
+        fields["new_password"] = "New password is required"
+    elif len(new_password) < 8:
+        fields["new_password"] = "New password must be at least 8 characters long"
+    elif len(new_password) > 128:
+        fields["new_password"] = "New password must be at most 128 characters long"
+    elif isinstance(current_password, str) and new_password == current_password:
+        fields["new_password"] = "New password must be different from current password"
+
+    if fields:
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    if not check_password_hash(user.password_hash, current_password):
+        return error_response(401, "unauthorized", "Current password is incorrect")
+
+    user.password_hash = generate_password_hash(new_password)
+    db.session.commit()
+
+    return jsonify({"message": "Password updated successfully"}), 200
