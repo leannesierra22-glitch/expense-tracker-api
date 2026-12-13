@@ -10,7 +10,6 @@ auth_bp = Blueprint("auth", __name__)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-
 def error_response(status: int, code: str, message: str, fields: dict | None = None):
     return jsonify({
         "code": code,
@@ -18,20 +17,20 @@ def error_response(status: int, code: str, message: str, fields: dict | None = N
         "fields": fields or {},
     }), status
 
-
-def create_access_token(user_id: int) -> str:
+def create_access_token(user: User) -> str:
     now = datetime.now(timezone.utc)
+    lifetime_seconds = current_app.config["JWT_ACCESS_TOKEN_LIFETIME_SECONDS"]
     payload = {
-        "sub": str(user_id),
+        "sub": str(user.id),
+        "role": user.role,
         "iat": now,
-        "exp": now + timedelta(hours=1),
+        "exp": now + timedelta(seconds=lifetime_seconds),
     }
     return jwt.encode(
         payload,
         current_app.config["JWT_SECRET_KEY"],
         algorithm="HS256",
     )
-
 
 @auth_bp.post("/register")
 def register():
@@ -79,7 +78,6 @@ def register():
 
     return jsonify(user.to_dict()), 201
 
-
 @auth_bp.post("/login")
 def login():
     data = request.get_json(silent=True)
@@ -106,7 +104,7 @@ def login():
     if not user or not check_password_hash(user.password_hash, raw_password):
         return error_response(401, "unauthorized", "Invalid email or password")
 
-    access_token = create_access_token(user.id)
+    access_token = create_access_token(user)
     return jsonify({
         "access_token": access_token,
         "token_type": "Bearer",
