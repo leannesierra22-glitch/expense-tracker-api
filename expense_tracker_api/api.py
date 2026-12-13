@@ -1,5 +1,6 @@
 from flask import Blueprint, g, jsonify
-from .security import token_required
+from .models import User
+from .security import admin_required, token_required
 
 api_bp = Blueprint("api", __name__)
 
@@ -22,4 +23,13 @@ def admin_ping():
         "message": "Welcome, admin",
         "user_id": g.user_id,
         "role": g.role,
+    }), 200
+
+@api_bp.get("/admin/stats")
+@admin_required
+def admin_stats():
+    total_users = User.query.count()
+    return jsonify({
+        "status": "ok",
+        "total_users": total_users,
     }), 200

@@ -37,3 +37,17 @@ def token_required(fn):
         return fn(*args, **kwargs)
 
     return wrapper
+
+def admin_required(fn):
+    @wraps(fn)
+    @token_required
+    def wrapper(*args, **kwargs):
+        if g.role != "admin":
+            return jsonify({
+                "code": "forbidden",
+                "message": "Admin privileges required",
+                "fields": {},
+            }), 403
+        return fn(*args, **kwargs)
+
+    return wrapper
