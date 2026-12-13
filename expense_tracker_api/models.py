@@ -14,6 +14,7 @@ class User(db.Model):
         default=lambda: datetime.now(timezone.utc),
     )
 
+    expenses = db.relationship("Expense", back_populates="user", cascade="all, delete-orphan")
 
     def to_dict(self) -> dict:
         return {
@@ -45,6 +46,7 @@ class Expense(db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    user = db.relationship("User", back_populates="expenses")
 
     def to_dict(self) -> dict:
         return {
