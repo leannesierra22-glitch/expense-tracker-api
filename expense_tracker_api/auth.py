@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta, timezone
 import re
 import jwt
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 from .extensions import db
 from .models import User
+from .security import token_required
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -110,3 +111,11 @@ def login():
         "token_type": "Bearer",
         "user": user.to_dict(),
     }), 200
+
+@auth_bp.get("/me")
+@token_required
+def me():
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return error_response(401, "unauthorized", "User not found")
+    return jsonify(user.to_dict()), 200
