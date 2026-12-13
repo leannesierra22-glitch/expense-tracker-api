@@ -12,9 +12,13 @@ def create_app(config_name: str | None = None) -> Flask:
     app.config.from_object(config_class)
 
     db.init_app(app)
+    from . import models  # noqa: F401
     migrate.init_app(app, db)
 
     from .api import api_bp
     app.register_blueprint(api_bp, url_prefix="/api")
+
+    from .auth import auth_bp
+    app.register_blueprint(auth_bp, url_prefix="/auth")
 
     return app

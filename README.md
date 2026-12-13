@@ -58,3 +58,31 @@ Once SQLAlchemy models are defined (with `FLASK_APP="expense_tracker_api:create_
    ```bash
    flask db upgrade
    ```
+
+## Authentication & Profile Endpoints
+
+Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET` and configured with `JWT_ACCESS_TOKEN_LIFETIME_SECONDS`.
+
+| Method | Endpoint | Auth Required | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | No | Validates `email` and `password`, hashes password with `scrypt`, and creates a `User` (`201 Created`). |
+| `POST` | `/auth/login` | No | Verifies credentials via `check_password_hash` and returns a signed `Bearer` JWT (`sub`, `role`, `iat`, `exp`). |
+| `GET` | `/auth/me` | Bearer JWT | Loads the caller via `g.user_id` and returns public profile fields (`id`, `email`, `role`, `created_at`). |
+| `PATCH` | `/auth/me` | Bearer JWT | Updates the caller's `email` only (allow-list enforced; blocks `id`, `role`, `password_hash`, and `created_at`). |
+
+## Authentication & Profile Endpoints
+
+Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET` and configured with `JWT_ACCESS_TOKEN_LIFETIME_SECONDS`.
+
+| Method | Endpoint | Auth Required | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/register` | No | Validates `email` and `password`, hashes password with `scrypt`, and creates a `User` (`201 Created`). |
+| `POST` | `/auth/login` | No | Verifies credentials via `check_password_hash` and returns a signed `Bearer` JWT (`sub`, `role`, `iat`, `exp`). |
+| `GET` | `/auth/me` | Bearer JWT | Loads the caller via `g.user_id` and returns public profile fields (`id`, `email`, `role`, `created_at`). |
+| `PATCH` | `/auth/me` | Bearer JWT | Updates the caller's `email` only (allow-list enforced; blocks `id`, `role`, `password_hash`, and `created_at`). |
+
+### Security & Auth Verification
+
+- Passwords are stored exclusively as one-way Werkzeug `scrypt` hashes (`User.password_hash`); plaintext passwords are never persisted or returned in JSON responses.
+- Invalid credentials on `POST /auth/login` (unknown email or wrong password) return a generic `401 Unauthorized` response (`{"code": "unauthorized", "message": "Invalid email or password", "fields": {}}`).
+- Protected routes distinguish authentication failures (`401` for missing, expired, or invalid `Bearer` JWTs) from authorization failures (`403` for valid non-admin tokens on admin endpoints).
