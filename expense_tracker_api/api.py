@@ -116,3 +116,11 @@ def create_expense():
 def list_expenses():
     expenses = Expense.query.filter_by(user_id=g.user_id).all()
     return jsonify([expense.to_dict() for expense in expenses]), 200
+
+@api_bp.route("/expenses/<int:expense_id>", methods=["GET"])
+@token_required
+def get_expense(expense_id: int):
+    expense = db.session.get(Expense, expense_id)
+    if not expense:
+        return error_response(404, "not_found", "Expense not found")
+    return jsonify(expense.to_dict()), 200
