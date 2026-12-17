@@ -86,3 +86,17 @@ Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET`
 - Passwords are stored exclusively as one-way Werkzeug `scrypt` hashes (`User.password_hash`); plaintext passwords are never persisted or returned in JSON responses.
 - Invalid credentials on `POST /auth/login` (unknown email or wrong password) return a generic `401 Unauthorized` response (`{"code": "unauthorized", "message": "Invalid email or password", "fields": {}}`).
 - Protected routes distinguish authentication failures (`401` for missing, expired, or invalid `Bearer` JWTs) from authorization failures (`403` for valid non-admin tokens on admin endpoints).
+
+## Expense Endpoints
+
+All `/api/expenses` routes require a valid `Bearer` JWT (`@token_required`).
+
+- `POST /api/expenses` — Creates a new expense owned by `g.user_id` (`201 Created`, `400 validation_error`).
+- `GET /api/expenses` — Lists all expenses belonging to `g.user_id` (`200 OK`).
+- `GET /api/expenses/<id>` — Fetches a single expense by ID (`200 OK`, `404 not_found`).
+- `PATCH /api/expenses/<id>` — Partially updates an expense (`200 OK`, `400 validation_error`, `404 not_found`).
+- `DELETE /api/expenses/<id>` — Deletes an expense (`204 No Content`, `404 not_found`).
+
+### Baseline Cross-User Behavior
+
+- Any authenticated user can currently read, update, and delete any expense by `id`, regardless of `user_id` (to be locked down in the ownership enforcement lesson).
