@@ -124,3 +124,95 @@ def get_expense(expense_id: int):
     if not expense:
         return error_response(404, "not_found", "Expense not found")
     return jsonify(expense.to_dict()), 200
+
+@api_bp.route("/expenses/<int:expense_id>", methods=["PATCH"])
+@token_required
+def update_expense(expense_id: int):
+    expense = db.session.get(Expense, expense_id)
+    if not expense:
+        return error_response(404, "not_found", "Expense not found")
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response(400, "validation_error", "Invalid input", {"body": "Request body must be JSON"})
+
+    allowed_fields = {"title", "amount", "category", "spent_on", "notes"}
+    disallowed = set(data.keys()) - allowed_fields
+    if disallowed:
+        fields = {key: "Field cannot be modified" for key in sorted(disallowed)}
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    fields = {}
+
+    if "title" in data:
+        raw_title = data["title"]
+        if not isinstance(raw_title, str) or not raw_title.strip():
+            fields["title"] = "Title is required"
+        else:
+            title = raw_title.strip()
+            if len(title) > 255:
+                fields["title"] = "Title must be at most 255 characters long"
+            else:
+                expense.title = title
+
+    if "amount" in data:
+        raw_amount = data["amount"]
+        if raw_amount is None or isinstance(raw_amount, bool):
+            fields["amount"] = "Amount is required"
+        else:
+            try:
+                amount = Decimal(str(raw_amount))
+                if not amount.is_finite() or amount <= 0:
+                    fields["amount"] = "Amount must be greater than 0"
+                else:
+                    expense.amount = amount
+            except (InvalidOperation, ValueError):
+                fields["amount"] = "Amount must be a valid number"
+
+    if "category" in data:
+        raw_category = data["category"]
+        if not isinstance(raw_category, str) or not raw_category.strip():
+            fields["category"] = "Category is required"
+        else:
+            category = raw_category.strip()
+            if len(category) > 100:
+                fields["category"] = "Category must be at most 100 characters long"
+            else:
+                expense.category = category
+
+    if "spent_on" in data:
+        raw_spent_on = data["spent_on"]
+        if not isinstance(raw_spent_on, str) or not raw_spent_on.strip():
+            fields["spent_on"] = "Spent on date is required"
+        else:
+            try:
+                expense.spent_on = date.fromisoformat(raw_spent_on.strip())
+            except ValueError:
+                fields["spent_on"] = "Spent on must be a valid YYYY-MM-DD date"
+
+    if "notes" in data:
+        raw_notes = data["notes"]
+        if raw_notes is None:
+            expense.notes = None
+        elif not isinstance(raw_notes, str):
+            fields["notes"] = "Notes must be a string"
+        else:
+            expense.notes = raw_notes.strip() or None
+
+    if fields:
+        db.session.rollback()
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    db.session.commit()
+    return jsonify(expense.to_dict()), 200
+
+@api_bp.route("/expenses/<int:expense_id>", methods=["DELETE"])
+@token_required
+def delete_expense(expense_id: int):
+    expense = db.session.get(Expense, expense_id)
+    if not expense:
+        return error_response(404, "not_found", "Expense not found")
+
+    db.session.delete(expense)
+    db.session.commit()
+    return "", 204
