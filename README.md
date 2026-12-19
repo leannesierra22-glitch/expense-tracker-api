@@ -97,6 +97,6 @@ All `/api/expenses` routes require a valid `Bearer` JWT (`@token_required`).
 - `PATCH /api/expenses/<id>` — Partially updates an expense (`200 OK`, `400 validation_error`, `404 not_found`).
 - `DELETE /api/expenses/<id>` — Deletes an expense (`204 No Content`, `404 not_found`).
 
-### Baseline Cross-User Behavior
+### Ownership Enforcement
 
-- Any authenticated user can currently read, update, and delete any expense by `id`, regardless of `user_id` (to be locked down in the ownership enforcement lesson).
+- Single-expense endpoints (`GET`, `PATCH`, `DELETE /api/expenses/<id>`) filter by both `id` and `user_id=g.user_id`, returning a non-enumerating `404 Not Found` if an expense does not exist or belongs to another user.

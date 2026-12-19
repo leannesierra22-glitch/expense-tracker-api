@@ -120,7 +120,7 @@ def list_expenses():
 @api_bp.route("/expenses/<int:expense_id>", methods=["GET"])
 @token_required
 def get_expense(expense_id: int):
-    expense = db.session.get(Expense, expense_id)
+    expense = Expense.query.filter_by(id=expense_id, user_id=g.user_id).first()
     if not expense:
         return error_response(404, "not_found", "Expense not found")
     return jsonify(expense.to_dict()), 200
@@ -128,7 +128,7 @@ def get_expense(expense_id: int):
 @api_bp.route("/expenses/<int:expense_id>", methods=["PATCH"])
 @token_required
 def update_expense(expense_id: int):
-    expense = db.session.get(Expense, expense_id)
+    expense = Expense.query.filter_by(id=expense_id, user_id=g.user_id).first()
     if not expense:
         return error_response(404, "not_found", "Expense not found")
 
@@ -209,7 +209,7 @@ def update_expense(expense_id: int):
 @api_bp.route("/expenses/<int:expense_id>", methods=["DELETE"])
 @token_required
 def delete_expense(expense_id: int):
-    expense = db.session.get(Expense, expense_id)
+    expense = Expense.query.filter_by(id=expense_id, user_id=g.user_id).first()
     if not expense:
         return error_response(404, "not_found", "Expense not found")
 
