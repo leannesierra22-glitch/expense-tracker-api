@@ -110,8 +110,45 @@ def create_expense():
 @api_bp.route("/expenses", methods=["GET"])
 @token_required
 def list_expenses():
-    expenses = Expense.query.filter_by(user_id=g.user_id).all()
-    return jsonify([expense.to_dict() for expense in expenses]), 200
+    fields = {}
+
+    raw_page = request.args.get("page", "1").strip()
+    page = 1
+    try:
+        page = int(raw_page)
+        if page < 1:
+            fields["page"] = "Page must be a positive integer"
+    except ValueError:
+        fields["page"] = "Page must be a positive integer"
+
+    raw_per_page = request.args.get("per_page", "20").strip()
+    per_page = 20
+    try:
+        per_page = int(raw_per_page)
+        if per_page < 1:
+            fields["per_page"] = "Per page must be a positive integer"
+        elif per_page > 50:
+            fields["per_page"] = "Per page must be at most 50"
+    except ValueError:
+        fields["per_page"] = "Per page must be a positive integer"
+
+    if fields:
+        return error_response(400, "validation_error", "Invalid input", fields)
+
+    base_query = Expense.query.filter_by(user_id=g.user_id).order_by(Expense.id.asc())
+    total = base_query.count()
+    pages = (total + per_page - 1) // per_page if total > 0 else 0
+
+    offset = (page - 1) * per_page
+    expenses = base_query.offset(offset).limit(per_page).all()
+
+    return jsonify({
+        "expenses": [expense.to_dict() for expense in expenses],
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "pages": pages,
+    }), 200
 
 @api_bp.route("/expenses/<int:expense_id>", methods=["GET"])
 @token_required
