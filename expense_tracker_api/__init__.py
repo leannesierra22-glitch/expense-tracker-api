@@ -18,7 +18,8 @@ def create_app(config_name: str | None = None) -> Flask:
     from .api import api_bp
     app.register_blueprint(api_bp, url_prefix="/api")
 
-    from .auth import auth_bp, error_response
+    from .auth import auth_bp
+    from .errors import error_response
     app.register_blueprint(auth_bp, url_prefix="/auth")
 
     @app.errorhandler(400)

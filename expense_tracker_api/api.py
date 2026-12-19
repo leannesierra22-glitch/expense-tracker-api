@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from flask import Blueprint, g, jsonify, request
-from .auth import error_response
+from .errors import error_response
 from .extensions import db
 from .models import Expense, User
 from .security import admin_required, token_required
