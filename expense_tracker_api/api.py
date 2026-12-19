@@ -16,11 +16,7 @@ def health():
 @token_required
 def admin_ping():
     if g.role != "admin":
-        return jsonify({
-            "code": "forbidden",
-            "message": "Admin privileges required",
-            "fields": {},
-        }), 403
+        return error_response(403, "forbidden", "Admin privileges required")
 
     return jsonify({
         "status": "ok",

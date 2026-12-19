@@ -1,3 +1,4 @@
+from .errors import error_response
 from functools import wraps
 import jwt
 from flask import current_app, g, jsonify, request
@@ -43,11 +44,7 @@ def admin_required(fn):
     @token_required
     def wrapper(*args, **kwargs):
         if g.role != "admin":
-            return jsonify({
-                "code": "forbidden",
-                "message": "Admin privileges required",
-                "fields": {},
-            }), 403
+            return error_response(403, "forbidden", "Admin privileges required")
         return fn(*args, **kwargs)
 
     return wrapper

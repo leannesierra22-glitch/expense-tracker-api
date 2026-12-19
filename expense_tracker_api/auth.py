@@ -11,12 +11,7 @@ auth_bp = Blueprint("auth", __name__)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-def error_response(status: int, code: str, message: str, fields: dict | None = None):
-    return jsonify({
-        "code": code,
-        "message": message,
-        "fields": fields or {},
-    }), status
+from .errors import error_response
 
 def create_access_token(user: User) -> str:
     now = datetime.now(timezone.utc)
