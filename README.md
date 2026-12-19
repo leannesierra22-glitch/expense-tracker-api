@@ -100,3 +100,13 @@ All `/api/expenses` routes require a valid `Bearer` JWT (`@token_required`).
 ### Ownership Enforcement
 
 - Single-expense endpoints (`GET`, `PATCH`, `DELETE /api/expenses/<id>`) filter by both `id` and `user_id=g.user_id`, returning a non-enumerating `404 Not Found` if an expense does not exist or belongs to another user.
+
+## Expense Endpoints
+
+All `/api/expenses` routes require a valid Bearer JWT (`@token_required`).
+
+- `POST /api/expenses` — Creates a new expense owned by `g.user_id` (`201`, `400`).
+- `GET /api/expenses` — Returns paginated expenses for `g.user_id` (`page` default `1`, `per_page` default `20`, max `50`).
+- `GET /api/expenses/<id>` — Fetches one owned expense (`200`, non-enumerating `404`).
+- `PATCH /api/expenses/<id>` — Partially updates one owned expense (`200`, `400`, `404`).
+- `DELETE /api/expenses/<id>` — Deletes one owned expense (`204`, `404`).
