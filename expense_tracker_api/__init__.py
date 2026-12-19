@@ -18,7 +18,32 @@ def create_app(config_name: str | None = None) -> Flask:
     from .api import api_bp
     app.register_blueprint(api_bp, url_prefix="/api")
 
-    from .auth import auth_bp
+    from .auth import auth_bp, error_response
     app.register_blueprint(auth_bp, url_prefix="/auth")
+
+    @app.errorhandler(400)
+    def handle_bad_request(err):
+        return error_response(400, "bad_request", "Bad request")
+
+    @app.errorhandler(401)
+    def handle_unauthorized(err):
+        return error_response(401, "unauthorized", "Authentication required")
+
+    @app.errorhandler(403)
+    def handle_forbidden(err):
+        return error_response(403, "forbidden", "Forbidden")
+
+    @app.errorhandler(404)
+    def handle_not_found(err):
+        return error_response(404, "not_found", "Resource not found")
+
+    @app.errorhandler(405)
+    def handle_method_not_allowed(err):
+        return error_response(405, "method_not_allowed", "Method not allowed")
+
+    @app.errorhandler(500)
+    def handle_internal_server_error(err):
+        db.session.rollback()
+        return error_response(500, "internal_server_error", "Internal server error")
 
     return app
