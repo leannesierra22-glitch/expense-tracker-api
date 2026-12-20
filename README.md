@@ -110,3 +110,82 @@ All `/api/expenses` routes require a valid Bearer JWT (`@token_required`).
 - `GET /api/expenses/<id>` — Fetches one owned expense (`200`, non-enumerating `404`).
 - `PATCH /api/expenses/<id>` — Partially updates one owned expense (`200`, `400`, `404`).
 - `DELETE /api/expenses/<id>` — Deletes one owned expense (`204`, `404`).
+
+## Docker Compose (App + PostgreSQL)
+
+Run the entire API stack (`web` running Flask + Gunicorn and `db` running PostgreSQL 16) locally with one command.
+
+### Prerequisites
+
+- **Docker** and **Docker Compose** installed and running (no local Python virtual environment required when running via Compose).
+
+### 1. Environment Setup
+
+Copy `.env.example` to `.env` (`.env.example` is tracked in Git; `.env` is ignored and never committed):
+
+```bash
+cp .env.example .env
+```
+
+Update `.env` with your local development values:
+
+- `JWT_SECRET` — Secret key used to sign and verify JWT tokens.
+- `DATABASE_URL` — PostgreSQL connection string pointing to the Compose `db` service (`postgresql+psycopg://expense_user:change_me@db:5432/expense_tracker`).
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` — Credentials and database name used to initialize the `db` container (must match `DATABASE_URL`).
+
+### 2. Start the Stack
+
+Build and start both the `web` (Gunicorn + Flask API on port `8000`) and `db` (PostgreSQL 16) services:
+
+```bash
+docker compose up --build -d
+```
+
+### 3. Run Database Migrations
+
+Once both containers are running and `db` is healthy, apply the Alembic migrations inside the `web` container:
+
+```bash
+docker compose exec -e FLASK_APP=expense_tracker_api:create_app web flask db upgrade
+```
+
+### 4. Verify It Works
+
+1. **Health check (`200 OK`):**
+   ```bash
+   curl -i http://localhost:8000/api/health
+   # Returns: {"status": "ok"}
+   ```
+2. **Register a user (`POST /auth/register`):**
+   ```bash
+   curl -X POST http://localhost:8000/auth/register \
+     -H "Content-Type: application/json" \
+     -d '{"email": "compose_test@example.com", "password": "ComposePass123!"}'
+   ```
+3. **Log in and copy `access_token` (`POST /auth/login`):**
+   ```bash
+   curl -X POST http://localhost:8000/auth/login \
+     -H "Content-Type: application/json" \
+     -d '{"email": "compose_test@example.com", "password": "ComposePass123!"}'
+   ```
+4. **Create an expense (`POST /api/expenses`):**
+   ```bash
+   curl -X POST http://localhost:8000/api/expenses \
+     -H "Content-Type: application/json" \
+     -H "Authorization: Bearer <access_token>" \
+     -d '{
+       "title": "Compose test expense",
+       "amount": 12.34,
+       "category": "testing",
+       "spent_on": "2026-12-20",
+       "notes": "Created via docker compose environment"
+     }'
+   ```
+
+### 5. Shutdown & Persistence Check
+
+PostgreSQL stores all database files in the named volume `expense_db_data` (`/var/lib/postgresql/data`), so your records survive container restarts:
+
+1. **Stop and remove containers:** `docker compose down`
+2. **Start the stack again:** `docker compose up -d`
+3. **Verify saved data persists:** Log in (`POST /auth/login`) and call `GET http://localhost:8000/api/expenses` with `Authorization: Bearer <access_token>`—your `"Compose test expense"` record is still returned.
