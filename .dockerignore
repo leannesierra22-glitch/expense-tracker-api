@@ -1,0 +1,10 @@
+.venv
+.git
+.gitignore
+.env
+.DS_Store
+.pytest_cache
+__pycache__
+*.pyc
+instance
+tests
