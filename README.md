@@ -70,32 +70,11 @@ Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET`
 | `GET` | `/auth/me` | Bearer JWT | Loads the caller via `g.user_id` and returns public profile fields (`id`, `email`, `role`, `created_at`). |
 | `PATCH` | `/auth/me` | Bearer JWT | Updates the caller's `email` only (allow-list enforced; blocks `id`, `role`, `password_hash`, and `created_at`). |
 
-## Authentication & Profile Endpoints
-
-Authentication uses stateless `HS256` JWT bearer tokens signed with `JWT_SECRET` and configured with `JWT_ACCESS_TOKEN_LIFETIME_SECONDS`.
-
-| Method | Endpoint | Auth Required | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/auth/register` | No | Validates `email` and `password`, hashes password with `scrypt`, and creates a `User` (`201 Created`). |
-| `POST` | `/auth/login` | No | Verifies credentials via `check_password_hash` and returns a signed `Bearer` JWT (`sub`, `role`, `iat`, `exp`). |
-| `GET` | `/auth/me` | Bearer JWT | Loads the caller via `g.user_id` and returns public profile fields (`id`, `email`, `role`, `created_at`). |
-| `PATCH` | `/auth/me` | Bearer JWT | Updates the caller's `email` only (allow-list enforced; blocks `id`, `role`, `password_hash`, and `created_at`). |
-
 ### Security & Auth Verification
 
 - Passwords are stored exclusively as one-way Werkzeug `scrypt` hashes (`User.password_hash`); plaintext passwords are never persisted or returned in JSON responses.
 - Invalid credentials on `POST /auth/login` (unknown email or wrong password) return a generic `401 Unauthorized` response (`{"code": "unauthorized", "message": "Invalid email or password", "fields": {}}`).
 - Protected routes distinguish authentication failures (`401` for missing, expired, or invalid `Bearer` JWTs) from authorization failures (`403` for valid non-admin tokens on admin endpoints).
-
-## Expense Endpoints
-
-All `/api/expenses` routes require a valid `Bearer` JWT (`@token_required`).
-
-- `POST /api/expenses` — Creates a new expense owned by `g.user_id` (`201 Created`, `400 validation_error`).
-- `GET /api/expenses` — Lists all expenses belonging to `g.user_id` (`200 OK`).
-- `GET /api/expenses/<id>` — Fetches a single expense by ID (`200 OK`, `404 not_found`).
-- `PATCH /api/expenses/<id>` — Partially updates an expense (`200 OK`, `400 validation_error`, `404 not_found`).
-- `DELETE /api/expenses/<id>` — Deletes an expense (`204 No Content`, `404 not_found`).
 
 ### Ownership Enforcement
 
@@ -192,8 +171,8 @@ PostgreSQL stores all database files in the named volume `expense_db_data` (`/va
 
 ## Production Deployment (Render + Neon)
 
-- **Live Base URL:** `https://onrender.com`
+- **Live Base URL:** `https://expense-tracker-api-gqfg.onrender.com`
 - **Container Image:** `ghcr.io/leannesierra22-glitch/expense-tracker-api:latest` (`linux/amd64`)
 - **Database:** Managed PostgreSQL 16 on Neon (`?sslmode=require`)
 - **Container Startup Command:** `flask db upgrade && gunicorn --bind 0.0.0.0:$PORT "expense_tracker_api:create_app()"`
-- **Health Check Endpoint:** `GET https://onrender.com` → `200 OK` (`{"status": "ok"}`)
+- **Health Check Endpoint:** `GET https://expense-tracker-api-gqfg.onrender.com/api/health` → `200 OK` (`{"status": "ok"}`)
