@@ -189,3 +189,11 @@ PostgreSQL stores all database files in the named volume `expense_db_data` (`/va
 1. **Stop and remove containers:** `docker compose down`
 2. **Start the stack again:** `docker compose up -d`
 3. **Verify saved data persists:** Log in (`POST /auth/login`) and call `GET http://localhost:8000/api/expenses` with `Authorization: Bearer <access_token>`—your `"Compose test expense"` record is still returned.
+
+## Production Deployment (Render + Neon)
+
+- **Live Base URL:** `https://onrender.com`
+- **Container Image:** `ghcr.io/leannesierra22-glitch/expense-tracker-api:latest` (`linux/amd64`)
+- **Database:** Managed PostgreSQL 16 on Neon (`?sslmode=require`)
+- **Container Startup Command:** `flask db upgrade && gunicorn --bind 0.0.0.0:$PORT "expense_tracker_api:create_app()"`
+- **Health Check Endpoint:** `GET https://onrender.com` → `200 OK` (`{"status": "ok"}`)

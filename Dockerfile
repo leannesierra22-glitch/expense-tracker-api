@@ -4,6 +4,7 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    FLASK_APP=expense_tracker_api:create_app \
     PORT=8000
 
 COPY requirements.txt .
@@ -13,4 +14,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:$PORT \"expense_tracker_api:create_app()\""]
+CMD ["sh", "-c", "flask db upgrade && gunicorn --bind 0.0.0.0:$PORT \"expense_tracker_api:create_app()\""]
