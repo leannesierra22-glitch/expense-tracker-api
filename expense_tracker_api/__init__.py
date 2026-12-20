@@ -15,8 +15,12 @@ def create_app(config_name: str | None = None) -> Flask:
     from . import models  # noqa: F401
     migrate.init_app(app, db)
 
-    from .api import api_bp
+    from .api import api_bp, health
     app.register_blueprint(api_bp, url_prefix="/api")
+
+    @app.get("/health")
+    def root_health():
+        return health()
 
     from .auth import auth_bp
     from .errors import error_response
